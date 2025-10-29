@@ -7,7 +7,7 @@ import sys
 import time
 import uuid
 
-from collections import Callable
+from collections.abc import Callable
 from itertools import count
 from functools import wraps
 
