@@ -406,11 +406,30 @@ def shufflecycle(it):
 
 
 def entrypoints(namespace):
+    # Use importlib.metadata for Python 3.8+ to avoid pkg_resources deprecation
     try:
-        from pkg_resources import iter_entry_points
+        try:
+            from importlib.metadata import entry_points
+        except ImportError:
+            from importlib_metadata import entry_points
+
+        # Python 3.10+ returns SelectableGroups, earlier versions return dict
+        eps = entry_points()
+        if hasattr(eps, 'select'):
+            # Python 3.10+
+            group = eps.select(group=namespace)
+        else:
+            # Python 3.8-3.9
+            group = eps.get(namespace, [])
+
+        return ((ep, ep.load()) for ep in group)
     except ImportError:
-        return iter([])
-    return ((ep, ep.load()) for ep in iter_entry_points(namespace))
+        # Fallback to pkg_resources for older Python versions
+        try:
+            from pkg_resources import iter_entry_points
+            return ((ep, ep.load()) for ep in iter_entry_points(namespace))
+        except ImportError:
+            return iter([])
 
 
 class ChannelPromise(object):
